@@ -12,9 +12,11 @@ interface Props {
 
 export default function AdoptionTypeSelector({ listingId, amountCents }: Props) {
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
 
     async function handleAdopt() {
         setLoading(true)
+        setError(null)
         try {
             const res = await fetch("/api/stripe/checkout", {
                 method: "POST",
@@ -24,9 +26,13 @@ export default function AdoptionTypeSelector({ listingId, amountCents }: Props) 
             const data = await res.json()
             if (data.url) {
                 window.location.href = data.url
+            } else {
+                setError(data.error ?? "Something went wrong. Please try again. ")
+                setLoading(false)
             }
         } catch (err) {
             console.error(err)
+            setError("Something went wrong. Please try again.")
             setLoading(false)
         }
     }
@@ -43,6 +49,10 @@ export default function AdoptionTypeSelector({ listingId, amountCents }: Props) 
                     <p className="text-sm text-muted-foreground">One-time donation</p>
                 </CardContent>
             </Card>
+
+            {error && (
+                <p className="text-sm text-red-600">{error}</p>
+            )}
 
             <Button onClick={handleAdopt} disabled={loading} size="lg" className="w-full">
                 {loading ? "Redirecting to Stripe...": `Adopt for ${formatCurrency(amountCents)}`}
